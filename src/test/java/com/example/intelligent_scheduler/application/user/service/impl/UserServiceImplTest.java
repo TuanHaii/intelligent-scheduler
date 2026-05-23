@@ -48,7 +48,7 @@ public class UserServiceImplTest {
         mockUserId = UUID.randomUUID();
         mockUser = new User();
         mockUser.setId(mockUserId);
-        mockUser.setEmail("test@example.com");
+        mockUser.setEmail("hai@example.com");
         mockUser.setWorkingHourStart(LocalTime.of(8, 0));
     }
 
@@ -59,7 +59,7 @@ public class UserServiceImplTest {
     void getUserProfile_Success_ReturnsProfileResponse() {
         // --- ARRANGE (Chuẩn bị kịch bản) ---
         UserProfileResponse mockResponse = new UserProfileResponse(
-                mockUserId, "hai@gmail.com", "Nguyễn Tuấn Hải", "USER",
+                mockUserId, "hai@gmail.com", "Nguyen Tuan Hai", "USER",
                 LocalTime.of(8, 0), LocalTime.of(17, 0), "Asia/Ho_Chi_Minh", true
         );
 

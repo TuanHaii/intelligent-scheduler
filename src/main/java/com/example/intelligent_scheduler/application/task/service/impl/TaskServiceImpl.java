@@ -66,7 +66,6 @@ public class TaskServiceImpl implements TaskService {
     @Transactional
     public TaskResponse updateTask(UUID userId, Long taskId, TaskRequest request){
         Task task = getValidTaskForUser(userId, taskId);
-
         // cap nhat thong tin task
         task.setTitle(request.title());
         task.setDescription(request.description());

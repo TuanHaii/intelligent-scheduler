@@ -1,6 +1,7 @@
 package com.example.intelligent_scheduler.domain.entity;
 
 import com.example.intelligent_scheduler.domain.enums.ScheduleStatus;
+import com.example.intelligent_scheduler.domain.enums.ScheduleType;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -39,6 +40,10 @@ public class Schedule {
     @Enumerated(EnumType.STRING)
     private ScheduleStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "schedule_type", nullable = false)
+    private ScheduleType type;
+
     // JPA sẽ tự động kiểm tra version khi cập nhật để đảm bảo không có xung đột dữ liệu
     // ví dụ AI đang cập nhật cùng lúc với người dùng cập nhật, nếu version không khớp sẽ ném ra OptimisticLockException
     @Version
@@ -55,4 +60,5 @@ public class Schedule {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private OffsetDateTime updatedAt;
+
 }

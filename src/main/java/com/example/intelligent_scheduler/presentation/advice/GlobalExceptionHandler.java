@@ -35,6 +35,7 @@ public class GlobalExceptionHandler {
                 "Đã xảy ra lỗi hệ thống. Vui lòng thử lại sau.",
                 OffsetDateTime.now()
         );
+        exception.printStackTrace(); // In lỗi ra console để dev có thể debug
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(errorResponse);
     }
 

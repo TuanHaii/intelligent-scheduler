@@ -2,6 +2,7 @@ package com.example.intelligent_scheduler.application.user.service.impl;
 
 import com.example.intelligent_scheduler.application.common.service.ActivityLogService;
 import com.example.intelligent_scheduler.application.user.dto.UpdatePreferencesRequest;
+import com.example.intelligent_scheduler.application.user.dto.UserPreferencesResponse;
 import com.example.intelligent_scheduler.application.user.dto.UserProfileResponse;
 import com.example.intelligent_scheduler.application.user.mapper.UserMapper;
 import com.example.intelligent_scheduler.application.user.service.UserService;
@@ -55,5 +56,13 @@ public class UserServiceImpl implements UserService {
 
         // Kích hoạt Thread chạy ngầm ghi log
         activityLogService.logUserActivityAsync(userId, "cập nhật Cấu hình Thời gian làm việc");
+    }
+
+    @Override
+    public UserPreferencesResponse getMyPreferences(UUID userId){
+        // tim user theo UUID duoc lay trong token
+        var user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User không tồn tại"));
+        return userMapper.toPreferencesResponse(user);
     }
  }
