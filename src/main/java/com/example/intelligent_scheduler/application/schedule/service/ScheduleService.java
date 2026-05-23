@@ -1,11 +1,11 @@
 package com.example.intelligent_scheduler.application.schedule.service;
 
-import com.example.intelligent_scheduler.application.auth.dto.LoginRequest;
-import com.example.intelligent_scheduler.application.auth.dto.RegisterRequest;
-import com.example.intelligent_scheduler.application.auth.dto.TokenResponse;
 import com.example.intelligent_scheduler.application.schedule.dto.ScheduleRequest;
 import com.example.intelligent_scheduler.application.schedule.dto.ScheduleResponse;
+import com.example.intelligent_scheduler.application.schedule.dto.ScheduleUpdateRequest;
+import com.example.intelligent_scheduler.application.schedule.dto.TimeSlot;
 
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
@@ -14,4 +14,8 @@ import java.util.UUID;
 public interface ScheduleService {
     ScheduleResponse createSchedule(UUID userId, ScheduleRequest request );
     List<ScheduleResponse> getSchedules(UUID userId, OffsetDateTime start, OffsetDateTime end);
+    ScheduleResponse getScheduleById(UUID userId, Long scheduleId);
+    ScheduleResponse updateSchedule(UUID userId, Long scheduleId, ScheduleUpdateRequest request);
+        void deleteSchedule(UUID userId, Long scheduleId);
+    List<TimeSlot> findFreeSlots(UUID userId, LocalDate date, Long durationMinutes);
 }

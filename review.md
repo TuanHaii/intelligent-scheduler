@@ -233,7 +233,7 @@ JWT token dễ dàng vượt quá 500 ký tự. Dùng `@Column(columnDefinition 
 ```java
 private String role;
 ```
-
+.,,,,,,,,,,,,,,,
 Dùng String cho role dễ gây lỗi chính tả. Nên dùng enum (`USER`, `ADMIN`).
 
 ---

@@ -1,17 +1,40 @@
 spring:
-    application:
-        name: intelligent-scheduler
-    jpa:
-        hibernate:
-            ddl-auto: update
+  application:
+    name: intelligent-scheduler
+  profiles:
+    active: local
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:scheduler_db}
+    username: ${DB_USERNAME:yourscheduleradmin}
+    password: ${DB_PASSWORD:yourpassword}
+    driver-class-name: org.postgresql.Driver
+  
+  # 1. Cấu hình Database gom chung vào 1 chỗ
+  jpa:
+    show-sql: true
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  cloud:
+    function:
+      autodetect: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  # 2. Cấu hình AI phải nằm dưới spring
+  ai:
+    gemini:
+      # Ánh xạ tới biến môi trường GEMINI_API_KEY
+      api-key: ${GEMINI_API_KEY}
+      # Sử dụng endpoint tương thích OpenAI của Gemini
+      base-url: https://generativelanguage.googleapis.com/v1beta/openai/
+      model: gemini-2.5-flash-lite
 app:
-    jwt:
-        secret: ${JWT_SECRET:8hrxmh/tJF8jDTayjmFC5BZ1m8IV4le3orEANr+T7F0nRNp65HOnIOPVY2aF0UQYQAsWvbGvDti029/b0waDgw==}
-        expiration-seconds: 900         # 15 phut
-        refresh-expiration-seconds: 604800 # 7 ng�y
-    openai:
-        api-key: ${OPENAI_API_KEY:mock-key-truoc-khi-co-key-that}
-    jpa:
-        hibernate:
-            ddl-auto: update
-        show-sql: true
+  jwt:
+    secret: ${JWT_SECRET:yourjwtsecretkey}
+    expiration-seconds: 900         # 15 phut
+    refresh-expiration-seconds: 604800 # 7 ngay
+kind: Application
