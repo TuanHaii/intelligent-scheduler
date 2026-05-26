@@ -6,7 +6,7 @@ import com.example.intelligent_scheduler.application.user.dto.UserPreferencesRes
 import com.example.intelligent_scheduler.application.user.dto.UserProfileResponse;
 import com.example.intelligent_scheduler.application.user.mapper.UserMapper;
 import com.example.intelligent_scheduler.application.user.service.UserService;
-import com.example.intelligent_scheduler.repository.UserRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

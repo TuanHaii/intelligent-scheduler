@@ -1,4 +1,4 @@
-package com.example.intelligent_scheduler.repository;
+package com.example.intelligent_scheduler.infrastructure.repository;
 
 import com.example.intelligent_scheduler.domain.entity.Schedule;
 import io.lettuce.core.dynamic.annotation.Param;

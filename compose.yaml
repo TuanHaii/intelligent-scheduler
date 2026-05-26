@@ -5,7 +5,7 @@ services:
     image: postgres:15-alpine
     environment:
       POSTGRES_USER: scheduler_admin
-      POSTGRES_PASSWORD: secretpassword
+      POSTGRES_PASSWORD: 110505Hai@
       POSTGRES_DB: scheduler_db
       TZ: UTC
     ports:

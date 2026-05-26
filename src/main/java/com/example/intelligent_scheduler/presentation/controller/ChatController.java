@@ -2,6 +2,10 @@ package com.example.intelligent_scheduler.presentation.controller;
 
 
 import com.example.intelligent_scheduler.application.chat.service.ChatService;
+import com.example.intelligent_scheduler.presentation.common.dto.ApiResponse;
+import com.example.intelligent_scheduler.application.chat.dto.request.ChatRequest;
+import com.example.intelligent_scheduler.application.chat.dto.response.ChatResponse;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,10 +29,9 @@ public class ChatController {
     }
 
     @PostMapping("/ask")
-    public String askAI(@AuthenticationPrincipal Jwt jwt, @RequestBody String message) {
-        // lay userID
-        UUID userId = getUserId(jwt);
-        // nem xuong service xu ly
-        return chatService.processUserMessage(userId, message);
+    public ResponseEntity<ApiResponse<ChatResponse>> chatWithAI(@AuthenticationPrincipal Jwt jwt, @RequestBody ChatRequest chatRequest){
+        String aiReply = chatService.processUserMessage(chatRequest.conversationId(), chatRequest.message());
+        ChatResponse chatResponse = new ChatResponse(aiReply);
+        return ResponseEntity.ok(ApiResponse.success(chatResponse));
     }
 }

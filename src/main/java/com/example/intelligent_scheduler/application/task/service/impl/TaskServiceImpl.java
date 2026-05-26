@@ -7,8 +7,8 @@ import com.example.intelligent_scheduler.application.task.service.TaskService;
 import com.example.intelligent_scheduler.domain.entity.Task;
 import com.example.intelligent_scheduler.domain.entity.User;
 import com.example.intelligent_scheduler.domain.enums.TaskStatus;
-import com.example.intelligent_scheduler.repository.TaskRepository;
-import com.example.intelligent_scheduler.repository.UserRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.TaskRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 

@@ -15,7 +15,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-public class UserControlelr {
+public class UserController {
     private final UserService userService;
 
     @GetMapping("/me")

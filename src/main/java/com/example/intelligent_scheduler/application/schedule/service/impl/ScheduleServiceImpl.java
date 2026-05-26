@@ -14,9 +14,9 @@ import com.example.intelligent_scheduler.domain.entity.User;
 import com.example.intelligent_scheduler.domain.enums.ScheduleStatus;
 import com.example.intelligent_scheduler.domain.enums.ScheduleType;
 import com.example.intelligent_scheduler.domain.enums.TaskStatus;
-import com.example.intelligent_scheduler.repository.ScheduleRepository;
-import com.example.intelligent_scheduler.repository.TaskRepository;
-import com.example.intelligent_scheduler.repository.UserRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.ScheduleRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.TaskRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.UserRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
