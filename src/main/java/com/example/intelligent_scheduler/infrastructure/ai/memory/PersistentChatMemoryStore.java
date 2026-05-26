@@ -11,6 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 import static com.example.intelligent_scheduler.domain.enums.MessageRole.USER;
 
@@ -32,7 +33,9 @@ public class PersistentChatMemoryStore implements ChatMemoryStore {
         List<Message> dbMessages = messageRepository.findByConversationIdOrderByIdAsc(conversationId);
         // dich tu json -> object cho LangChain4j
         return dbMessages.stream()
-                .map(this::toChatMessage)
+                .map(message ->
+                        ChatMessageDeserializer.messageFromJson(message.getContent())
+                )
                 .toList();
     }
 
@@ -42,47 +45,18 @@ public class PersistentChatMemoryStore implements ChatMemoryStore {
         Conversation conversation = conversationRepository.findById(conversationId).orElseThrow(() -> new RuntimeException("conversation not found"));
 
         // xoa tin nhắn cũ của session này và lưu nguyên list tin nhắn mới vào database, đảm bảo đồng bộ giữa DB và bộ nhớ của LangChain4j
-        messageRepository.deleteByConversationId(conversationId);
-
-//        List<Message> newDbMessages = messages.stream()
-//                //filter tự động bỏ tool messages. tool message chỉ tồn tại trong langchain4j không cần lưu db
-//                .filter(message ->
-//                        message instanceof UserMessage
-//                                || message instanceof AiMessage
-//                )
-//
-//                .map(chatMessage -> {
-//
-//                    MessageRole role;
-//
-//                    if (chatMessage instanceof UserMessage) {
-//                        role = MessageRole.USER;
-//                    } else {
-//                        role = MessageRole.AI;
-//                    }
-//
-//                    return Message.builder()
-//                            .conversation(conversation)
-//                            .role(role)
-//                            .content(extractMessageContent(chatMessage))
-//                            .build();
-//                })
-//                .filter(Objects::nonNull)
-//                .toList();
-        List<Message> newDbMessages = messages.stream()
-                // chỉ giữ các loại message ta quan tâm (User / AI / System)
-                .filter(chatMessage ->
-                        chatMessage instanceof UserMessage
-                                || chatMessage instanceof AiMessage
-                                || chatMessage instanceof SystemMessage
-                )
-                // chuyển đổi bằng toEntity (nó có thể trả về null để biểu thị message bỏ qua)
-                .map(chatMessage -> toEntity(chatMessage, conversation))
-                // loại bỏ các kết quả null (ví dụ AI trả về null khi text blank)
-                .filter(Objects::nonNull)
+        //messageRepository.deleteByConversationId(conversationId);
+        List<Message> newMessages = messages.stream()
+                .map(chatMessage -> Message.builder()
+                        .conversation(conversation)
+                        .role(mapRole(chatMessage))
+                        .content(
+                                ChatMessageSerializer.messageToJson(chatMessage)
+                        )
+                        .build())
                 .toList();
 
-        messageRepository.saveAll(newDbMessages);
+        messageRepository.saveAll(newMessages);
     }
 
     @Override
@@ -91,65 +65,20 @@ public class PersistentChatMemoryStore implements ChatMemoryStore {
         messageRepository.deleteByConversationId(conversationId);
     }
 
+    // method helper
+    private MessageRole mapRole(ChatMessage chatMessage) {
 
-    // method helper để chuyển đổi giữa ChatMessage và Message entity,
-    // đảm bảo dữ liệu được lưu trữ đúng định dạng trong database và có thể sử dụng được trong LangChain4j
-    private ChatMessage toChatMessage(Message message) {
-        return switch (message.getRole()) {
+        return switch (chatMessage.type()) {
 
-            case USER -> UserMessage.from(message.getContent());
+            case USER -> MessageRole.USER;
 
-            case AI -> AiMessage.from(message.getContent());
+            case AI -> MessageRole.AI;
 
-            case SYSTEM -> SystemMessage.from(message.getContent());
+            case SYSTEM -> MessageRole.SYSTEM;
+
+            case TOOL_EXECUTION_RESULT ->
+                    MessageRole.TOOL_EXECUTION_RESULT;
         };
     }
 
-    // method helper để chuyển đổi từ ChatMessage sang Message entity, giúp lưu trữ dữ liệu vào database một cách nhất quán và dễ dàng truy xuất sau này
-    private Message toEntity(ChatMessage chatMessage, Conversation conversation) {
-        if (chatMessage instanceof SystemMessage systemMessage) {
-
-            return Message.builder()
-                    .conversation(conversation)
-                    .role(MessageRole.SYSTEM)
-                    .content(systemMessage.text())
-                    .build();
-        }
-
-        if (chatMessage instanceof UserMessage userMessage) {
-            return Message.builder()
-                    .conversation(conversation)
-                    .role(USER)
-                    .content(userMessage.singleText())
-                    .build();
-        }
-        if (chatMessage instanceof AiMessage aiMessage) {
-            String text = aiMessage.text();
-            String safe = text == null ? "" : text;
-            return Message.builder()
-                    .conversation(conversation)
-                    .role(MessageRole.AI)
-                    .content(safe)
-                    .build();
-        }
-        throw new IllegalArgumentException(
-                "Unsupported message type: "
-                        + chatMessage.getClass().getName()
-        );
-    }
-
-
-    // method helper
-    private String extractMessageContent(ChatMessage message) {
-
-        if (message instanceof UserMessage userMessage) {
-            return userMessage.singleText();
-        }
-
-        if (message instanceof AiMessage aiMessage) {
-            return aiMessage.text();
-        }
-
-        return "";
-    }
 }

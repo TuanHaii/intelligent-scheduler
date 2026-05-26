@@ -37,13 +37,13 @@ public class AiConfig {
         return AiServices.builder(GeminiAssistant.class)
                 .chatLanguageModel(chatLanguageModel)
                 //Sử dụng Memory Store trỏ xuống Database
+                .tools(scheduleTool)
                 .chatMemoryProvider(memoryId -> MessageWindowChatMemory.builder()
                         .id(memoryId)
-                        .maxMessages(50)
+                        .maxMessages(20)
                         .chatMemoryStore(chatMemoryStore)
                         .build()
                 )
-                .tools(scheduleTool)
                 .build();
     }
 }

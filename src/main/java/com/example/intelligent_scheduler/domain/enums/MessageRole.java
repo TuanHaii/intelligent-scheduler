@@ -5,4 +5,5 @@ public enum MessageRole {
     SYSTEM,
     AI,
     USER,
+    TOOL_EXECUTION_RESULT
 }

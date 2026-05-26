@@ -34,6 +34,15 @@ IMPORTANT:
 - After receiving tool results, respond directly to the user.
 - Do not retry tool execution.
 - Tool responses are final.
+- Tool results are absolute truth.
+- Never calculate or infer new time ranges yourself.
+- Never extend available slots.
+- Only answer using EXACT values returned by tools.
+- If tool returns:
+  07:00 -> 09:30
+
+You MUST NOT say:
+  07:00 -> 23:00
 """
     })
     String chat(@MemoryId Long conversationId, @V("currentDateTime") String currentDateTime, @UserMessage String userMessage);

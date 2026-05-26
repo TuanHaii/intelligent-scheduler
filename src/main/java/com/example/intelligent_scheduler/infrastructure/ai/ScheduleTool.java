@@ -4,6 +4,7 @@ import com.example.intelligent_scheduler.application.schedule.dto.ScheduleReques
 import com.example.intelligent_scheduler.application.schedule.dto.TimeSlot;
 import com.example.intelligent_scheduler.application.schedule.service.ScheduleService;
 import com.example.intelligent_scheduler.domain.enums.ScheduleType;
+import dev.langchain4j.agent.tool.P;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import dev.langchain4j.agent.tool.Tool;
 
 import java.time.*;
+import java.time.format.DateTimeParseException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,113 +30,136 @@ public class ScheduleTool {
 
 
     @Tool("""
-        Find available free schedule slots for the user.
+Find available free schedule slots for the user.
 
-        RULES:
-        - Call this tool ONLY ONE TIME per user request.
-        - DO NOT retry the tool.
-        - After receiving the result, answer the user directly.
-        - If no free slots are found, clearly tell the user no slots are available.
-        - Do not call the same tool repeatedly.
+STRICT RULES:
 
-        This tool already performs the full search process.
-        The result returned by this tool is FINAL.
-    """)
-    public String findFreeSlots(String date, Long durationMinutes) {
-        // tự động lấy UserId từ SecurityContext, không cần truyền vào
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (!(authentication.getPrincipal() instanceof Jwt jwt)) {
-            return """
-        TOOL_EXECUTION_COMPLETED
+- Call this tool only ONCE per user request.
+- Never retry this tool.
+- Never call this tool again after receiving a result.
+- Use the returned data EXACTLY as provided.
+- Never invent or modify time slots.
+- The tool result is final and authoritative.
 
-        STATUS: ERROR
+DATE RULES:
+- Use the exact date mentioned by the user.
+- Date format MUST be yyyy-MM-dd.
+- Example:
+  User says: 2/6/2026
+  You must pass: 2026-06-02
+""")
+    public String findFreeSlots(
+            @P("""
+        Target date in yyyy-MM-dd format.
+        Example: 2026-06-02
+        """)
+            String date,
 
-        FINAL_RESULT:
-        Invalid authentication.
+            @P("""
+        Required duration in minutes.
+        Example: 60, 90, 120
+        """)
+            Long durationMinutes
+    ) {
 
-        DO NOT CALL THIS TOOL AGAIN.
-        RESPOND DIRECTLY TO THE USER.
-        """;
-        }
-        UUID userId = UUID.fromString(jwt.getSubject());
-        String toolKey = userId + ":" + date + ":" + durationMinutes;
-
-        if (!executedToolKeys.add(toolKey)) {
-            return """
-        TOOL_EXECUTION_COMPLETED
-
-        STATUS: DUPLICATE_CALL
-
-        FINAL_RESULT:
-        Free slot has already been calculated for this request.
-
-        DO NOT CALL THIS TOOL AGAIN.
-        RESPOND DIRECTLY TO THE USER.
-        """;
-        }
         try {
+
+            // ===== AUTH =====
+            Authentication authentication =
+                    SecurityContextHolder.getContext().getAuthentication();
+
+            if (!(authentication.getPrincipal() instanceof Jwt jwt)) {
+
+                return """
+            {
+              "status": "ERROR",
+              "message": "Invalid authentication",
+              "slots": []
+            }
+            """;
+            }
+
+            UUID userId = UUID.fromString(jwt.getSubject());
+
+            // ===== VALIDATE DATE =====
             LocalDate parsedDate = LocalDate.parse(date);
 
-        List<TimeSlot> freeSlots = scheduleService.findFreeSlots(userId, parsedDate, durationMinutes);
-        // 2. Chuyển đổi danh sách sang chuỗi văn bản thuần túy cho AI dễ đọc
+            // ===== FIND SLOTS =====
+            List<TimeSlot> freeSlots =
+                    scheduleService.findFreeSlots(
+                            userId,
+                            parsedDate,
+                            durationMinutes
+                    );
 
-        if (freeSlots.isEmpty()) {
-            return """
-                        TOOL_EXECUTION_COMPLETED
-                        
-                        STATUS: NO_AVAILABLE_SLOTS
-                        
-                        AVAILABLE_SLOTS:
-                        NONE
-                        
-                        FINAL_RESULT:
-                        No available slots found for the requested date.
-                        
-                        DO NOT CALL THIS TOOL AGAIN.
-                        RESPOND DIRECTLY TO THE USER.
-                        """;
-        }
-        String slotsText = freeSlots.stream()
-                .map(slot ->
-                        "- " +
-                                slot.startTime().toLocalTime() +
-                                " -> " +
-                                slot.endTime().toLocalTime()
-                )
-                .collect(Collectors.joining("\n"));
-        // Ví dụ kết quả sinh ra: "Từ 08:00 đến 10:00, Từ 14:00 đến 16:00"
-        return """
-        TOOL_EXECUTION_COMPLETED
+            // ===== DEBUG =====
+            System.out.println("=== TOOL RESULT ===");
 
-        STATUS: SUCCESS
+            freeSlots.forEach(slot -> {
+                System.out.println(
+                        slot.startTime() + " -> " + slot.endTime()
+                );
+            });
 
-        AVAILABLE_SLOTS:
-        %s
+            // ===== EMPTY =====
+            if (freeSlots.isEmpty()) {
 
-        FINAL_RESULT:
-        Free slots successfully found.
-
-        DO NOT CALL THIS TOOL AGAIN.
-        RESPOND DIRECTLY TO THE USER.
-        """.formatted(slotsText);
-        } catch(Exception e) {
-            return """
-            TOOL_EXECUTION_COMPLETED
-    
-            STATUS: INVALID_DATE
-    
-            FINAL_RESULT:
-            Invalid date format.
-            Use YYYY-MM-DD.
-    
-            DO NOT CALL THIS TOOL AGAIN.
-            RESPOND DIRECTLY TO THE USER.
+                return """
+            {
+              "status": "NO_AVAILABLE_SLOTS",
+              "message": "No available slots found",
+              "slots": []
+            }
             """;
+            }
+
+            // ===== JSON RESULT =====
+            String slotsJson = freeSlots.stream()
+                    .map(slot -> """
+                    {
+                      "start": "%s",
+                      "end": "%s"
+                    }
+                    """.formatted(
+                            slot.startTime(),
+                            slot.endTime()
+                    ))
+                    .collect(Collectors.joining(","));
+
+            return """
+        {
+          "status": "SUCCESS",
+          "message": "Available slots found",
+          "slots": [
+            %s
+          ]
         }
+        """.formatted(slotsJson);
 
+        }
+        catch (DateTimeParseException e) {
+
+            return """
+        {
+          "status": "INVALID_DATE",
+          "message": "Date must use yyyy-MM-dd format",
+          "slots": []
+        }
+        """;
+        }
+        catch (Exception e) {
+
+            e.printStackTrace();
+
+            return """
+        {
+          "status": "ERROR",
+          "message": "Unexpected internal error",
+          "slots": []
+        }
+        """;
+        }
     }
-
-
 
 
     @Tool("Sắp xếp/Tạo một sự kiện mới vào lịch của người dùng. " +

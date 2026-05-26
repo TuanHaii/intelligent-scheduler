@@ -3,16 +3,13 @@ package com.example.intelligent_scheduler.domain.entity;
 import com.example.intelligent_scheduler.domain.enums.MessageRole;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Builder;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.time.OffsetDateTime;
 
 @Entity
-@Data
+@Getter @Setter
 @Table(name = "messages")
 @NoArgsConstructor @AllArgsConstructor @Builder
 public class Message {

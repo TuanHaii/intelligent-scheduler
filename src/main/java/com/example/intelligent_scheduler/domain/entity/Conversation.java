@@ -12,7 +12,7 @@ import java.util.UUID;
 
 @Entity
 @Table(name = "conversations")
-@Data @NoArgsConstructor @AllArgsConstructor @Builder @Getter @Setter
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
 public class Conversation {
     @Id
     @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "conversation_seq_gen")
