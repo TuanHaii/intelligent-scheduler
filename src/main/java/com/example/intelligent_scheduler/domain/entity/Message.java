@@ -35,8 +35,4 @@ public class Message {
     @Column(name = "created_at", updatable = false)
     private OffsetDateTime createdAt;
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = OffsetDateTime.now();
-    }
 }

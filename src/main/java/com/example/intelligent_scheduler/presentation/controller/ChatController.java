@@ -5,13 +5,11 @@ import com.example.intelligent_scheduler.application.chat.service.ChatService;
 import com.example.intelligent_scheduler.presentation.common.dto.ApiResponse;
 import com.example.intelligent_scheduler.application.chat.dto.request.ChatRequest;
 import com.example.intelligent_scheduler.application.chat.dto.response.ChatResponse;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
 
@@ -28,10 +26,12 @@ public class ChatController {
         this.chatService = chatService;
     }
 
-    @PostMapping("/ask")
-    public ResponseEntity<ApiResponse<ChatResponse>> chatWithAI(@AuthenticationPrincipal Jwt jwt, @RequestBody ChatRequest chatRequest){
-        String aiReply = chatService.processUserMessage(chatRequest.conversationId(), chatRequest.message());
-        ChatResponse chatResponse = new ChatResponse(aiReply);
-        return ResponseEntity.ok(ApiResponse.success(chatResponse));
+
+    @PostMapping("/{conversationId}")
+    public ResponseEntity<ApiResponse<ChatResponse>> ask(@PathVariable Long conversationId , @Valid @RequestBody ChatRequest chatRequest, @AuthenticationPrincipal Jwt jwt){
+        UUID userId = getUserId(jwt);
+        String answer = chatService.chat(userId,conversationId,chatRequest.message());
+         ChatResponse data = new ChatResponse(answer, conversationId);
+        return ResponseEntity.ok(ApiResponse.success(data));
     }
 }

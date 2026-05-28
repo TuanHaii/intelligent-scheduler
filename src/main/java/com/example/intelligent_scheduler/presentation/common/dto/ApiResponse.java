@@ -1,10 +1,12 @@
 package com.example.intelligent_scheduler.presentation.common.dto;
 
-import lombok.Builder;
-import lombok.Data;
+import lombok.*;
 
-@Data
 @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
 public class ApiResponse<T>{
         private int status;
         private String message;
