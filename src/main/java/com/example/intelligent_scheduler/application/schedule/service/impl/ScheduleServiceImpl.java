@@ -14,14 +14,16 @@ import com.example.intelligent_scheduler.domain.entity.User;
 import com.example.intelligent_scheduler.domain.enums.ScheduleStatus;
 import com.example.intelligent_scheduler.domain.enums.ScheduleType;
 import com.example.intelligent_scheduler.domain.enums.TaskStatus;
-import com.example.intelligent_scheduler.repository.ScheduleRepository;
-import com.example.intelligent_scheduler.repository.TaskRepository;
-import com.example.intelligent_scheduler.repository.UserRepository;
+import com.example.intelligent_scheduler.domain.event.ScheduleCreatedEvent;
+import com.example.intelligent_scheduler.infrastructure.repository.ScheduleRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.TaskRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.UserRepository;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.*;
@@ -39,7 +41,7 @@ public class ScheduleServiceImpl implements ScheduleService {
     private final UserRepository userRepository;
     private final TaskRepository taskRepository;
     private final ScheduleMapper scheduleMapper;
-
+    private final ApplicationEventPublisher publisher;
     // phuong thuc tao 1 lich moi cho user
     @Override
     @Transactional
@@ -100,7 +102,18 @@ public class ScheduleServiceImpl implements ScheduleService {
                 .endTime(request.endTime())
                 .build();
         Schedule savedSchedule = scheduleRepository.save(schedule);
-        log.info("User {} đã tạo lịch mới: {} từ {} đến {}", userId, savedSchedule.getId(), request.startTime(), request.endTime());
+        log.info("User {} đã tạo lịch mới: {} title='{}' từ {} đến {}", userId, savedSchedule.getId(), savedSchedule.getTitle(), request.startTime(), request.endTime());
+        log.debug("[SCHEDULE] Publishing ScheduleCreatedEvent for scheduleId={}, userId={}", savedSchedule.getId(), userId);
+        publisher.publishEvent(new ScheduleCreatedEvent(
+                // publish event sau khi save
+                this,
+                savedSchedule.getId(),
+                userId,
+                savedSchedule.getTitle(),
+                savedSchedule.getStartTime(),
+                savedSchedule.getEndTime()
+        ));
+        log.info("[SCHEDULE] ScheduleCreatedEvent published for scheduleId={}, userId={}", savedSchedule.getId(), userId);
         return scheduleMapper.toScheduleResponse(savedSchedule);
     }
 

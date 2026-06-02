@@ -5,7 +5,7 @@ import com.example.intelligent_scheduler.application.user.dto.UpdatePreferencesR
 import com.example.intelligent_scheduler.application.user.dto.UserProfileResponse;
 import com.example.intelligent_scheduler.application.user.mapper.UserMapper;
 import com.example.intelligent_scheduler.domain.entity.User;
-import com.example.intelligent_scheduler.repository.UserRepository;
+import com.example.intelligent_scheduler.infrastructure.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

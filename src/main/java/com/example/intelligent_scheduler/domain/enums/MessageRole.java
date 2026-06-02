@@ -1,6 +1,9 @@
 package com.example.intelligent_scheduler.domain.enums;
 
-public enum SenderType {
+
+public enum MessageRole {
     USER,
-    AI
+    ASSISTANT,
+    SYSTEM,
+    TOOL
 }
