@@ -16,11 +16,16 @@ public class NotificationWsPublisher {
     private final SimpUserRegistry userRegistry;
 
     public boolean publishToUser(String userId, NotificationPayload payload) {
+        log.debug("[WS] NotificationWsPublisher.publishToUser called: userId={}, notificationId={}, type={}",
+                userId, payload.id(), payload.type());
         var user = userRegistry.getUser(userId);
+        log.debug("[WS] SimpUserRegistry lookup for user={}: found={}, hasSessions={}",
+                userId, user != null, user != null ? user.hasSessions() : "N/A");
         if (user == null || !user.hasSessions()) {
-            log.warn("[WS] User {} not connected, skip push notificationId={}", userId, payload.id());
+            log.warn("[WS] User {} not connected (or no active sessions), skip push notificationId={}", userId, payload.id());
             return false;
         }
+        log.debug("[WS] User {} is connected, proceeding to send notificationId={}", userId, payload.id());
         template.convertAndSendToUser(
                 userId,
                 "/queue/notifications",

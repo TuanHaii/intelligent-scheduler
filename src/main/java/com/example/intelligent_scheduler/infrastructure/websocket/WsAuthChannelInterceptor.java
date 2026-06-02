@@ -26,12 +26,20 @@ public class WsAuthChannelInterceptor implements ChannelInterceptor {
 
         StompHeaderAccessor accessor = MessageHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
 
-        // Chỉ xử lý lúc CONNECT
-        if (accessor != null && StompCommand.CONNECT.equals(accessor.getCommand())) {
-            log.info("[WS] STOMP CONNECT received");
+        if (accessor == null) {
+            log.warn("[WS] Cannot get StompHeaderAccessor from message, skipping interceptor");
+            return message;
+        }
+
+        StompCommand command = accessor.getCommand();
+        log.debug("[WS] Intercepted STOMP command: {}", command);
+
+        if (StompCommand.CONNECT.equals(command)) {
+            log.info("[WS] STOMP CONNECT received from sessionId={}", accessor.getSessionId());
             // Client sẽ gửi header: Authorization: Bearer <token>
             List<String> authHeaders = accessor.getNativeHeader("Authorization");
             if (authHeaders == null || authHeaders.isEmpty()) {
+                log.warn("[WS] Missing Authorization header in CONNECT from sessionId={}", accessor.getSessionId());
                 throw new MessagingException("Missing Authorization header");
             }
             log.debug("[WS] Authorization headers: {}", authHeaders);
@@ -42,12 +50,26 @@ public class WsAuthChannelInterceptor implements ChannelInterceptor {
                 UUID userId = UUID.fromString(jwt.getSubject());
 
                 accessor.setUser(new StompPrincipal(userId.toString()));
-                log.info("[WS] JWT OK, userId={}", userId);
+                log.info("[WS] JWT OK, userId={}, sessionId={}", userId, accessor.getSessionId());
                 log.info("[WS] Principal set for STOMP session, name={}", userId);
             } catch (Exception e) {
-                log.error("[WS] Failed to authenticate STOMP CONNECT: {}", e.getMessage(), e);
+                log.error("[WS] Failed to authenticate STOMP CONNECT for sessionId={}: {}", accessor.getSessionId(), e.getMessage(), e);
                 throw new MessagingException("Invalid JWT", e);
             }
+        } else if (StompCommand.SUBSCRIBE.equals(command)) {
+            String destination = accessor.getDestination();
+            Principal principal = accessor.getUser();
+            log.info("[WS] STOMP SUBSCRIBE: sessionId={}, user={}, destination={}",
+                    accessor.getSessionId(), principal != null ? principal.getName() : "anonymous", destination);
+        } else if (StompCommand.DISCONNECT.equals(command)) {
+            Principal principal = accessor.getUser();
+            log.info("[WS] STOMP DISCONNECT: sessionId={}, user={}",
+                    accessor.getSessionId(), principal != null ? principal.getName() : "anonymous");
+        } else if (StompCommand.SEND.equals(command)) {
+            String destination = accessor.getDestination();
+            Principal principal = accessor.getUser();
+            log.debug("[WS] STOMP SEND: sessionId={}, user={}, destination={}",
+                    accessor.getSessionId(), principal != null ? principal.getName() : "anonymous", destination);
         }
         return message;
     }

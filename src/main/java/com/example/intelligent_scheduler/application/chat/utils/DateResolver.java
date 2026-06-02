@@ -20,27 +20,68 @@ public class DateResolver {
     private static final Pattern DD_MM_PATTERN = Pattern.compile("^(\\d{1,2})/(\\d{1,2})$");
     private static final Pattern DD_MM_YYYY_PATTERN = Pattern.compile("^(\\d{1,2})/(\\d{1,2})/(\\d{4})$");
 
+    private static final Pattern VI_HOM_NAY = Pattern.compile("\\bhôm\\s*nay\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VI_NGAY_MAI = Pattern.compile("\\bngày\\s*mai\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VI_HOM_QUA = Pattern.compile("\\bhôm\\s*qua\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VI_NGAY_KIA = Pattern.compile("\\bngày\\s*kia\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern VI_HOM_KIA = Pattern.compile("\\bhôm\\s*kia\\b", Pattern.CASE_INSENSITIVE);
+
     public static LocalDate resolveDate(String input){
         if (input == null || input.isBlank()) {
             throw new InvalidDataAccessResourceUsageException("Date input cannot be empty");
         }
-        // Nếu input match dd/MM hoặc dd/MM/YYYY pattern, handle explicit
         String trimmed = input.trim();
-        // 1) Tìm dd/MM hoặc dd/MM/yyyy ở BẤT KỲ đâu trong câu
+        // 1) Tìm dd/MM/yyyy ở BẤT KỲ đâu trong câu
+        Matcher ddMmYyyyMatcher = DD_MM_YYYY_PATTERN.matcher(trimmed);
+        if (ddMmYyyyMatcher.find()) {
+            String day = ddMmYyyyMatcher.group(1);
+            String month = ddMmYyyyMatcher.group(2);
+            String year = ddMmYyyyMatcher.group(3);
+            return LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
+        }
+
+        // 2) Tìm dd/MM ở BẤT KỲ đâu trong câu
         Matcher ddMmMatcher = DD_MM_PATTERN.matcher(trimmed);
         if (ddMmMatcher.find()) {
             String day = ddMmMatcher.group(1);
             String month = ddMmMatcher.group(2);
-            String year = ddMmMatcher.group(3);
-            if (year == null) {
-                int currentYear = LocalDate.now().getYear();
-                return LocalDate.of(currentYear, Integer.parseInt(month), Integer.parseInt(day));
-            }
-            return LocalDate.of(Integer.parseInt(year), Integer.parseInt(month), Integer.parseInt(day));
+            int currentYear = LocalDate.now().getYear();
+            return LocalDate.of(currentYear, Integer.parseInt(month), Integer.parseInt(day));
         }
 
-        // 2) Nếu không có dd/MM thì mới dùng Natty (fallback)
-        return parseNaturalLanguage(trimmed);
+        // 3) Tiền xử lý từ khóa tiếng Việt trước khi dùng Natty
+        String preprocessed = preprocessVietnamese(trimmed);
+        if (!preprocessed.equals(trimmed)) {
+            log.info("Preprocessed Vietnamese date input: original={}, preprocessed={}", trimmed, preprocessed);
+        }
+
+        // 4) Fallback dùng Natty
+        return parseNaturalLanguage(preprocessed);
+    }
+
+    private static String preprocessVietnamese(String input) {
+        String result = input;
+        result = VI_HOM_NAY.matcher(result).replaceAll("today");
+        result = VI_NGAY_MAI.matcher(result).replaceAll("tomorrow");
+        result = VI_HOM_QUA.matcher(result).replaceAll("yesterday");
+        result = VI_NGAY_KIA.matcher(result).replaceAll("day after tomorrow");
+        result = VI_HOM_KIA.matcher(result).replaceAll("day before yesterday");
+
+        result = result.replaceAll("(?i)\\bthứ\\s*hai\\b", "monday");
+        result = result.replaceAll("(?i)\\bthứ\\s*2\\b", "monday");
+        result = result.replaceAll("(?i)\\bthứ\\s*ba\\b", "tuesday");
+        result = result.replaceAll("(?i)\\bthứ\\s*3\\b", "tuesday");
+        result = result.replaceAll("(?i)\\bthứ\\s*tư\\b", "wednesday");
+        result = result.replaceAll("(?i)\\bthứ\\s*4\\b", "wednesday");
+        result = result.replaceAll("(?i)\\bthứ\\s*năm\\b", "thursday");
+        result = result.replaceAll("(?i)\\bthứ\\s*5\\b", "thursday");
+        result = result.replaceAll("(?i)\\bthứ\\s*sáu\\b", "friday");
+        result = result.replaceAll("(?i)\\bthứ\\s*6\\b", "friday");
+        result = result.replaceAll("(?i)\\bthứ\\s*bảy\\b", "saturday");
+        result = result.replaceAll("(?i)\\bthứ\\s*7\\b", "saturday");
+        result = result.replaceAll("(?i)\\bchủ\\s*nhật\\b", "sunday");
+
+        return result;
     }
     private static LocalDate parseDdMmFormat(String day, String month){
         try{
