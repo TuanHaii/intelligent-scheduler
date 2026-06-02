@@ -19,6 +19,7 @@ public class AiConfig {
         (   @Value("${app.ai.gemini.api-key}") String apiKey,
 //            @Value("${app.ai.gemini.base-url}") String baseUrl,
             @Value("${app.ai.gemini.model}") String modelName){
+
             System.out.println("🚀 Đang khởi tạo Native Gemini AI...");
             return GoogleAiGeminiChatModel.builder()
                     .apiKey(apiKey)
@@ -31,10 +32,16 @@ public class AiConfig {
 
     @Bean
     public SchedulerAssistant schedulerAssistant(ChatLanguageModel model, ScheduleTools scheduleTool, ChatMemoryProvider chatMemoryProvider){
-        return AiServices.builder(SchedulerAssistant.class)
-                .chatLanguageModel(model)
-                .tools(scheduleTool)
-                .chatMemoryProvider(chatMemoryProvider)
-                .build();
+        try{
+
+            return AiServices.builder(SchedulerAssistant.class)
+                    .chatLanguageModel(model)
+                    .tools(scheduleTool)
+                    .chatMemoryProvider(chatMemoryProvider)
+                    .build();
+        }catch (Exception e){
+            System.err.println("❌ Limit quota: " + e.getMessage());
+            throw e;
+        }
     }
 }

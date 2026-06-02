@@ -41,6 +41,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Cho phép tất cả mọi người truy cập vào các API đăng ký, đăng nhập
                         .requestMatchers("/api/v1/auth/**").permitAll() // Cho phép truy cập không cần xác thực vào các endpoint liên quan đến auth
+                        .requestMatchers("/ws/**").permitAll()
                         .anyRequest().authenticated() // Yêu cầu xác thực cho tất cả các endpoint khác
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -63,7 +64,7 @@ public class SecurityConfig {
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         // 3. Cho phép Frontend gửi kèm Header (đặc biệt là header Authorization chứa Token)
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type"));
+        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With", "Accept", "Origin"));
 
         // 4. Cho phép gửi Cookie/Credential nếu cần
         configuration.setAllowCredentials(true);

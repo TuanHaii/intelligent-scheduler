@@ -1,7 +1,7 @@
 package com.example.intelligent_scheduler.infrastructure.repository;
 
 import com.example.intelligent_scheduler.domain.entity.Schedule;
-import io.lettuce.core.dynamic.annotation.Param;
+import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
@@ -23,16 +23,16 @@ public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
             """)
     List<Schedule> findSchedulesInWindow(
             @Param("userId") UUID userId,
-            @Param("startTime") OffsetDateTime start,
-            @Param("endTime") OffsetDateTime end
+            @Param("start") OffsetDateTime start,
+            @Param("end") OffsetDateTime end
     );
 
 
     // lay danh sach lich trong 1 khoang thoi gian
     @Query("SELECT s FROM Schedule s LEFT JOIN FETCH s.task " +
-            "WHERE s.user.id = :userId " +
-            "AND s.startTime >= :start AND s.startTime <= :end " +
-            "ORDER BY s.startTime ASC")
+           "WHERE s.user.id = :userId " +
+           "AND s.startTime >= :start AND s.startTime <= :end " +
+           "ORDER BY s.startTime ASC")
     List<Schedule> findByUserIdAndStartTimeBetweenOrderByStartTimeAsc(@Param("userId") UUID userId,
                                                                       @Param("start") OffsetDateTime start,
                                                                       @Param("end") OffsetDateTime end);
@@ -73,13 +73,39 @@ public interface ScheduleRepository extends JpaRepository<Schedule, Long> {
 
 
     @Query("SELECT s FROM Schedule s " +
-            "WHERE s.user.id = :userId " +
-            "AND s.startTime < :dayEnd " +
-            "AND s.endTime > :dayStart " +
-            "ORDER BY s.startTime ASC")
+           "WHERE s.user.id = :userId " +
+           "AND s.startTime < :dayEnd " +
+           "AND s.endTime > :dayStart " +
+           "ORDER BY s.startTime ASC")
     List<Schedule> findOverlappingSchedules(
             @Param("userId") UUID userId,
             @Param("dayStart") OffsetDateTime dayStart,
             @Param("dayEnd") OffsetDateTime dayEnd
     );
+
+
+    // lọc deleted và status
+    // NOTE: NOTE_EXISTS now checks whether ANY REMINDER_15M exists for this schedule (regardless of sentAt),
+    // to avoid creating duplicate notifications for the same schedule.
+    @Query("""
+    SELECT s
+    FROM Schedule s
+    WHERE s.deletedAt IS NULL
+      AND s.startTime >= :from
+      AND s.startTime < :to
+      AND s.status = com.example.intelligent_scheduler.domain.enums.ScheduleStatus.PLANNED
+      AND NOT EXISTS (
+            SELECT 1
+            FROM Notification n
+            WHERE n.scheduleId = s.id
+              AND n.type = com.example.intelligent_scheduler.domain.enums.NotificationType.REMINDER_15M
+      )
+    ORDER BY s.startTime ASC
+""")
+    List<Schedule> findSchedulesNeedReminder(
+            @Param("from") OffsetDateTime from,
+            @Param("to") OffsetDateTime to
+    );
+
+
 }
