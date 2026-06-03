@@ -61,10 +61,11 @@ public class GlobalExceptionHandler {
     // bat loi do jackson khong parse duoc json vd: truyen 25:00:00 vao localtime
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleJsonParseException(HttpMessageNotReadableException exception) {
+        exception.printStackTrace();
         ErrorResponse errorResponse = new ErrorResponse(
           HttpStatus.BAD_REQUEST.value(),
                 "Sai định dạng dữ liệu",
-                "Định dạng JSON gửi lên không hợp lệ hoặc sai định dạng thời gian (Yêu cầu: HH:mm:ss).",
+                "Định dạng JSON gửi lên không hợp lệ hoặc sai định dạng thời gian (Yêu cầu: HH:mm:ss). " + exception.getMessage(),
                 OffsetDateTime.now()
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(errorResponse);

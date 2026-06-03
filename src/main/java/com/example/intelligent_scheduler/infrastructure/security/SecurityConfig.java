@@ -42,6 +42,7 @@ public class SecurityConfig {
                         // Cho phép tất cả mọi người truy cập vào các API đăng ký, đăng nhập
                         .requestMatchers("/api/v1/auth/**").permitAll() // Cho phép truy cập không cần xác thực vào các endpoint liên quan đến auth
                         .requestMatchers("/ws/**").permitAll()
+                        .requestMatchers("/actuator/health/**").permitAll()
                         .anyRequest().authenticated() // Yêu cầu xác thực cho tất cả các endpoint khác
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
